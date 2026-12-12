@@ -1,8 +1,8 @@
+import type { ActionRoute, ActionStatus, ActionType } from '@/lib/api-types';
 import type { Order } from '@/server/db/schema';
 
-export type ActionType = 'REFUND' | 'CANCEL' | 'REPLACEMENT' | 'ESCALATE';
-export type ActionRoute = 'AUTO' | 'REVIEW' | 'BLOCKED';
-export type ActionStatus = 'pending_review' | 'executed' | 'rejected' | 'blocked' | 'failed';
+// Single source of truth for these unions is the client-safe API contract.
+export type { ActionRoute, ActionStatus, ActionType };
 export type Confidence = 'low' | 'medium' | 'high';
 
 /** What the agent asked for. Every field is untrusted until the policy has evaluated it. */
