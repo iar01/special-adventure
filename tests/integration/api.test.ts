@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as approve } from '@/app/api/actions/[id]/approve/route';
 import { POST as reject } from '@/app/api/actions/[id]/reject/route';
 import { POST as devReset } from '@/app/api/dev/reset/route';
@@ -10,6 +10,10 @@ import { SEED_CUSTOMERS } from '@/server/db/seed';
 import { proposeAction } from '@/server/domain/proposals';
 import { buildDeps, createTicket, proposeInput } from '../helpers/domain';
 import { createTestDb } from '../helpers/test-db';
+
+// The queue is a separate process boundary; here we only verify the route asks for a job.
+vi.mock('@/server/jobs/queue', () => ({ tryEnqueueAgentRun: vi.fn(async () => true) }));
+const { tryEnqueueAgentRun } = await import('@/server/jobs/queue');
 
 /*
  * Route handlers end to end against the test database (vitest points DATABASE_URL at it).
@@ -61,6 +65,8 @@ describe('POST /api/tickets', () => {
       params({}),
     );
     expect(res.status).toBe(202);
+    const { ticket } = await res.json();
+    expect(tryEnqueueAgentRun).toHaveBeenCalledWith(ticket.id);
   });
 
   it('rejects a cross-site request (403) before touching the database', async () => {

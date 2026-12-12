@@ -9,7 +9,8 @@ export type CreateTicketResult = { kind: 'created'; ticket: Ticket } | { kind: '
 /**
  * Records a customer request. The customer is resolved server-side (simulation console: the
  * customer is picked from a list; in production it comes from the authenticated channel).
- * Step 4 adds the agent job to this same transaction.
+ * The ticket row is the outbox: the caller enqueues after commit, and the sweep re-enqueues any
+ * ticket left `new`, so a lost enqueue can never lose a request.
  */
 export async function createTicket(
   db: Database,

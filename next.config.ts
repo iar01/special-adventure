@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Self-contained server bundle for the Docker image (Step 7).
   output: 'standalone',
+  // Node-only libraries with native/dynamic requires: load at runtime instead of bundling.
+  serverExternalPackages: ['pg-boss', 'pino'],
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

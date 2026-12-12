@@ -16,9 +16,15 @@ const EnvSchema = z.object({
   DATABASE_URL: z.string().url(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
-  // LLM — required by the worker only; asserted where the client is created.
-  LLM_PROVIDER: z.enum(['anthropic', 'openai']).default('anthropic'),
+  // LLM — any OpenAI-compatible Chat Completions endpoint (default: Google Gemini free tier).
+  // Worker only. Without a key + model the agent is disabled and every ticket goes to a human.
+  LLM_BASE_URL: z
+    .string()
+    .url()
+    .default('https://generativelanguage.googleapis.com/v1beta/openai/'),
   LLM_MODEL: z.string().min(1).optional(),
+  // Optional: limits "thinking" on reasoning models (Gemini supports none/low/medium/high).
+  LLM_REASONING_EFFORT: z.enum(['none', 'low', 'medium', 'high']).optional(),
   LLM_API_KEY: z.string().min(1).optional(),
 
   // Autonomy boundary (money in integer cents). 0 = every action needs a human.

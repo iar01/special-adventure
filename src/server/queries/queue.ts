@@ -34,6 +34,7 @@ interface QueueRow extends Record<string, unknown> {
   decided_at: Date | null;
   version: number | null;
   policy_checks: PolicyCheckDto[] | null;
+  agent_rationale: string | null;
 }
 
 /*
@@ -48,7 +49,7 @@ const classified = sql`
   )
   SELECT t.id AS ticket_id, t.body, t.status AS ticket_status, t.created_at, c.name AS customer_name,
          l.id AS action_id, l.type, l.route, l.status, l.amount_cents, l.order_id, l.requested_order_ref,
-         l.decided_by, l.decided_at, l.version, l.policy_checks,
+         l.decided_by, l.decided_at, l.version, l.policy_checks, l.agent_rationale,
          CASE
            WHEN l.status = 'pending_review' THEN 'review'
            WHEN l.status = 'executed' AND l.route = 'AUTO' THEN 'auto'
@@ -110,6 +111,7 @@ function toQueueItem(row: QueueRow): QueueItemDto {
             version: row.version,
           }
         : null,
-    reason: primaryReason(row.policy_checks ?? []),
+    // For an escalation the reason IS the escalation's rationale; otherwise the first failed check.
+    reason: row.type === 'ESCALATE' ? row.agent_rationale : primaryReason(row.policy_checks ?? []),
   };
 }

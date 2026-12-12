@@ -21,12 +21,15 @@
     "db:migrate": "tsx --env-file=.env scripts/db-cli.ts migrate",
     "db:seed": "tsx --env-file=.env scripts/db-cli.ts seed",
     "db:reset": "tsx --env-file=.env scripts/db-cli.ts reset",
-    "race:approve": "tsx scripts/race-approve.ts"
+    "race:approve": "tsx scripts/race-approve.ts",
+    "worker": "tsx --env-file=.env src/worker.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
     "next": "^15.5.29",
+    "openai": "^7.74.0",
     "pg": "^8.23.1",
+    "pg-boss": "^10.4.2",
     "pino": "^10.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
