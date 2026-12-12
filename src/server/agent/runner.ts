@@ -17,7 +17,7 @@ const FALLBACK_REPLY =
   'Thanks for contacting us. A member of our team is reviewing your request and will get back to you shortly.';
 
 /*
- * The agent loop (DESIGN.md §7). The LLM decides which tools to call and in what order; the server
+ * The agent loop. The LLM decides which tools to call and in what order; the server
  * enforces the contract:
  *   - at most MAX_STEPS model turns; the run deadline is enforced by the worker (AbortSignal);
  *   - tool arguments are validated with zod — invalid calls become error results the model can fix;

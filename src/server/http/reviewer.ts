@@ -4,7 +4,7 @@ import { getEnv } from '@/server/env';
 import { ApiError } from './errors';
 
 /*
- * Demo reviewer identity (DESIGN.md §9). The name is recorded on every decision for traceability.
+ * Demo reviewer identity. The name is recorded on every decision for traceability.
  * It is NOT authentication and NOT a security boundary — production uses SSO + RBAC, with the
  * reviewer taken from the session server-side. The cookie is httpOnly + SameSite=Strict.
  */

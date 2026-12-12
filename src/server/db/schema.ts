@@ -15,7 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 /*
- * Database schema — DESIGN.md §4.
+ * Database schema.
  * Business invariants live HERE as constraints, so they hold even if application code is wrong.
  * Money is always integer cents.
  */

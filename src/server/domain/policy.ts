@@ -11,7 +11,7 @@ import type {
 } from './types';
 
 /*
- * Policy engine — the autonomy boundary (DESIGN.md §2).
+ * Policy engine — the autonomy boundary.
  * Pure: same input, same output; no I/O, no clock, no env. Evaluated on proposal AND again,
  * under row lock, at approval time.
  *
@@ -78,7 +78,7 @@ function evaluateRefund(input: PolicyInput, order: PolicyOrder): PolicyDecision 
   const checks = [
     check('ORDER_PAID', 'HARD', order.paidCents > 0, `Paid ${money(order.paidCents)}`),
     check('NOT_CANCELLED', 'HARD', order.status !== 'cancelled', `Order status: ${order.status}`),
-    // Invariant: an order is refunded at most once (DESIGN §4 scope decision).
+    // Invariant: an order is refunded at most once (scope decision).
     check(
       'NOT_ALREADY_REFUNDED',
       'HARD',

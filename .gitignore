@@ -31,3 +31,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# agent instructions for local AI pairing (not part of the submission)
+CLAUDE.md

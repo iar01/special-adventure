@@ -10,7 +10,7 @@ export type ClaimResult =
 const CLAIMABLE_STATUSES: readonly Ticket['status'][] = ['new', 'processing'];
 
 /**
- * Takes exclusive ownership of a ticket for one agent run (DESIGN.md §8).
+ * Takes exclusive ownership of a ticket for one agent run.
  * - A decided ticket is never re-run (duplicate job delivery is harmless).
  * - A crashed run whose lease expired is marked `timeout` and replaced.
  * - A live run blocks a second one (also enforced by the one_running_run_per_ticket index).
@@ -103,7 +103,7 @@ export async function finishRun(
   return updated.length > 0;
 }
 
-/** True while the run still owns its ticket. The agent checks this before every write (DESIGN §7.8). */
+/** True while the run still owns its ticket. The agent checks this before every write. */
 export async function isRunActive(db: DbExecutor, runId: string): Promise<boolean> {
   const [row] = await db
     .select({ active: sql<boolean>`${agentRuns.status} = 'running'` })

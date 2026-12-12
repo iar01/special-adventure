@@ -1,0 +1,51 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Inter, Segoe UI, Arial','fontSize':'14px','primaryColor':'#eef2ff','primaryBorderColor':'#6366f1','primaryTextColor':'#1e1b4b','lineColor':'#64748b','clusterBkg':'#f8fafc','clusterBorder':'#cbd5e1'}}}%%
+flowchart TB
+  subgraph Browser["Browser"]
+    UI["Reviewer dashboard<br/><small>Next.js · TanStack Query · Tailwind</small>"]
+    SIM["Simulate customer"]
+  end
+
+  subgraph Web["web service — Next.js (Railway)"]
+    API["API route handlers<br/><small>CSRF · zod · body cap · rate limit</small>"]
+    SSE["/api/events<br/><small>Server-Sent Events</small>"]
+    HUB["LISTEN hub<br/><small>1 connection / process</small>"]
+    DOMW["Domain (shared)<br/><small>policy engine · decisions · executor</small>"]
+  end
+
+  subgraph Worker["worker service — Node (Railway)"]
+    BOSS["pg-boss consumer<br/><small>+ sweep every minute</small>"]
+    AGENT["Agent loop<br/><small>≤ 8 turns · 150 s deadline</small>"]
+    TOOLS["Customer-bound tools<br/><small>read + propose only</small>"]
+    DOMK["Domain (shared)<br/><small>policy engine · executor</small>"]
+  end
+
+  LLM["LLM — Gemini<br/><small>OpenAI-compatible API, paced</small>"]
+
+  subgraph PG["PostgreSQL 17"]
+    DATA[("Business data<br/><small>tickets · orders · actions<br/>refunds · cancellations · replacements</small>")]
+    TRACE[("Trace<br/><small>agent_runs · agent_steps<br/>audit_events (append-only)</small>")]
+    JOBS[("pgboss schema<br/><small>job queue</small>")]
+    NOTIFY{{"trigger → NOTIFY ticket_events"}}
+  end
+
+  SIM -- "POST /api/tickets" --> API
+  UI -- "REST (same origin)" --> API
+  UI -. "EventSource" .-> SSE
+  SSE --- HUB
+  API --> DOMW
+  DOMW -- "row locks · CAS updates" --> DATA
+  API -- "enqueue after commit" --> JOBS
+  JOBS --> BOSS --> AGENT
+  AGENT <--> LLM
+  AGENT --> TOOLS --> DOMK
+  DOMK -- "row locks · CHECKs · unique indexes" --> DATA
+  AGENT -- "trace every step" --> TRACE
+  DATA -. "on commit" .-> NOTIFY
+  NOTIFY -. "ids only" .-> HUB
+
+  classDef store fill:#ecfeff,stroke:#0891b2,color:#164e63;
+  classDef ext fill:#fff7ed,stroke:#ea580c,color:#7c2d12;
+  classDef guard fill:#f0fdf4,stroke:#16a34a,color:#14532d;
+  class DATA,TRACE,JOBS store;
+  class LLM ext;
+  class DOMW,DOMK guard;

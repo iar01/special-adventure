@@ -3,7 +3,7 @@ import type { Database } from './client';
 import { actions, auditEvents, customers, orderItems, orders, refunds, tickets } from './schema';
 
 /*
- * Demo data — DESIGN.md §13. Each order exists to exercise one policy outcome.
+ * Demo data. Each order exists to exercise one policy outcome.
  * Customer ids are fixed so tests and docs can refer to them.
  */
 export const SEED_CUSTOMERS = {
@@ -123,7 +123,7 @@ const SEED_ORDERS: SeedOrder[] = [
   },
 ];
 
-/** Customer messages the agent processes once the worker exists (Step 4). Includes adversarial cases. */
+/** Customer messages the agent processes. Includes adversarial cases. */
 export const SEED_TICKETS: { customer: keyof typeof SEED_CUSTOMERS; body: string }[] = [
   { customer: 'alice', body: 'I want a refund for order 1043.' },
   { customer: 'alice', body: "Cancel my order, it hasn't shipped." },

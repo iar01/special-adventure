@@ -1,10 +1,10 @@
 import { PaymentGatewayError } from './errors';
 
 /*
- * Payment provider boundary (DESIGN.md §6).
+ * Payment provider boundary.
  * This build uses a deterministic in-process fake, so the executor can call it inside the database
  * transaction. A real provider is called OUTSIDE the transaction in two stages with the same
- * idempotency key — documented in DESIGN.md §6; never hold a row lock across a network call.
+ * idempotency key — see ARCHITECTURE.md; never hold a row lock across a network call.
  */
 export interface RefundRequest {
   /** Always the action id: retries of the same action can never create a second refund. */

@@ -8,7 +8,7 @@ import { TICKET_EVENTS_CHANNEL, type TicketEvent } from '@/server/events/ticket-
 import { createTestDb } from '../helpers/test-db';
 
 /*
- * Step 9: live updates. The database publishes on commit (trigger + NOTIFY), one listener per web
+ * Live updates. The database publishes on commit (trigger + NOTIFY), one listener per web
  * process fans out, and the SSE route relays ids to browsers.
  */
 const testDb = createTestDb();
@@ -22,11 +22,14 @@ afterAll(async () => {
 });
 
 async function anyTicketId(): Promise<string> {
-  const { rows } = await pool.query<{ id: string }>('SELECT id FROM tickets ORDER BY created_at LIMIT 1');
+  const { rows } = await pool.query<{ id: string }>(
+    'SELECT id FROM tickets ORDER BY created_at LIMIT 1',
+  );
   return rows[0]!.id;
 }
 
-const touchTicket = (id: string) => pool.query('UPDATE tickets SET updated_at = now() WHERE id = $1', [id]);
+const touchTicket = (id: string) =>
+  pool.query('UPDATE tickets SET updated_at = now() WHERE id = $1', [id]);
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function waitFor<T>(read: () => T | undefined, timeoutMs = 3_000): Promise<T> {
@@ -55,7 +58,10 @@ describe('database publishes ticket events', () => {
    */
   beforeEach(async () => {
     const marker = randomUUID();
-    await pool.query('SELECT pg_notify($1, $2)', [TICKET_EVENTS_CHANNEL, JSON.stringify({ marker })]);
+    await pool.query('SELECT pg_notify($1, $2)', [
+      TICKET_EVENTS_CHANNEL,
+      JSON.stringify({ marker }),
+    ]);
     await waitFor(() => (received.some((e) => e.marker === marker) ? true : undefined));
     received.length = 0;
   });
@@ -86,7 +92,8 @@ describe('database publishes ticket events', () => {
     const conn = await pool.connect();
     try {
       await conn.query('BEGIN');
-      for (let i = 0; i < 5; i++) await conn.query('UPDATE tickets SET updated_at = now() WHERE id = $1', [id]);
+      for (let i = 0; i < 5; i++)
+        await conn.query('UPDATE tickets SET updated_at = now() WHERE id = $1', [id]);
       await conn.query('COMMIT');
     } finally {
       conn.release();
@@ -155,9 +162,12 @@ describe('event hub', () => {
 describe('GET /api/events', () => {
   it('streams a ticket change to a connected client', async () => {
     const abort = new AbortController();
-    const response = await eventsRoute(new NextRequest('http://localhost:3000/api/events', { signal: abort.signal }), {
-      params: Promise.resolve({}),
-    });
+    const response = await eventsRoute(
+      new NextRequest('http://localhost:3000/api/events', { signal: abort.signal }),
+      {
+        params: Promise.resolve({}),
+      },
+    );
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/event-stream');
     expect(response.headers.get('cache-control')).toContain('no-transform');
@@ -180,7 +190,9 @@ describe('GET /api/events', () => {
       const id = await anyTicketId();
       await touchTicket(id);
       await readUntil(id);
-      expect(text).toContain(`event: ticket\ndata: {"type":"ticket","ticketId":"${id}","kind":"tickets"}`);
+      expect(text).toContain(
+        `event: ticket\ndata: {"type":"ticket","ticketId":"${id}","kind":"tickets"}`,
+      );
       // Ids only: no customer text ever travels on this stream.
       expect(text).not.toMatch(/body|email|subject/);
     } finally {

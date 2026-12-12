@@ -14,7 +14,6 @@ const eslintConfig = [
       'node_modules/**',
       'coverage/**',
       'drizzle/**',
-      'planning/**',
       'dist/**',
       'next-env.d.ts',
     ],

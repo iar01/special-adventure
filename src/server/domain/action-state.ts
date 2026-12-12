@@ -5,7 +5,7 @@ import { InvalidTransitionError } from './errors';
 import type { ActionRoute, ActionStatus } from './types';
 
 /*
- * The authoritative action state machine (DESIGN.md §3).
+ * The authoritative action state machine.
  * Only `pending_review` has exits; every other state is terminal.
  */
 const ALLOWED_TRANSITIONS: Readonly<Record<ActionStatus, readonly ActionStatus[]>> = {
