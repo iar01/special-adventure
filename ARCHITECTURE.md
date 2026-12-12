@@ -9,37 +9,11 @@ that moves money or changes an order.
 
 <sub>Source: [`docs/architecture.mmd`](docs/architecture.mmd) · vector: [`docs/architecture.svg`](docs/architecture.svg)</sub>
 
-## 1. Request lifecycle
+**Flow:** a ticket is inserted and a job enqueued after commit → the worker claims a run (lease) and loops LLM ↔
+tools (≤ 8 turns, 150 s) → the agent's proposal goes through the policy → AUTO executes in the same transaction,
+REVIEW waits for a human, BLOCKED stops → a trigger publishes the change → reviewers' screens refresh via SSE.
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant C as Customer / UI
-  participant W as web (API)
-  participant DB as PostgreSQL
-  participant Q as pg-boss queue
-  participant K as worker (agent)
-  participant L as LLM
-  participant R as Reviewer
-
-  C->>W: POST /api/tickets
-  W->>DB: insert ticket (status = new)
-  W-->>Q: enqueue after commit (ticket row is the outbox, sweep re-enqueues stragglers)
-  Q->>K: deliver job (one per ticket)
-  K->>DB: claim run (lease 180 s)
-  loop ≤ 8 turns, 150 s deadline
-    K->>L: messages + tool schemas
-    L-->>K: tool calls
-    K->>DB: run tool (customer-bound), persist step
-  end
-  K->>DB: propose action → policy → AUTO executes / REVIEW waits / BLOCKED stops
-  DB-->>W: NOTIFY ticket_events (on commit)
-  W-->>R: SSE "ticket changed" → UI refetches
-  R->>W: approve (expectedVersion)
-  W->>DB: lock action + order, re-run policy, execute or 409/422
-```
-
-## 2. Agent boundary
+## 1. Agent boundary
 
 Every proposal is evaluated by `src/server/domain/policy.ts` inside a transaction that holds the order's row lock. It
 returns named checks and exactly one route:
@@ -75,7 +49,7 @@ stateDiagram-v2
 Every transition is a compare-and-set (`WHERE status = 'pending_review' AND version = $v`). A second reviewer gets
 **409 with the current state** and who decided; the refused attempt is itself audited (`DECISION_CONFLICT`).
 
-## 3. Tool design
+## 2. Tool design
 
 Narrow, intent-level tools — `list_my_orders`, `get_order`, `get_policy`, `request_refund`, `request_cancellation`,
 `request_replacement`, `escalate`, `finish` — each a zod schema, built per run as **closures over the ticket's
@@ -85,40 +59,35 @@ facts, not verdicts; proposal tools return the policy result so the agent can re
 business action per run, rejects `finish` before a decision and runs nothing after it. Generic tools (`sql`,
 `update_order`) were rejected because they move safety into the prompt.
 
-## 4. Failure handling
+## 3. Failure handling
 
-| Case                                            | Handling                                                                                          |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Hallucinated order id                           | `ORDER_NOT_FOUND`; any proposal fails `ORDER_EXISTS` → BLOCKED                                    |
-| Refund larger than the payment                  | hard check `AMOUNT_WITHIN_PAID`; DB `CHECK` backstop                                              |
-| Someone else's order                            | invisible to tools; hard check `OWNER_MATCH`; audit event                                         |
-| Two refunds at once                             | order row lock + re-check; unique live refund per order → exactly one succeeds                    |
-| Two reviewers approve                           | action row lock + status/version CAS → one 200, the other 409 with who decided                    |
-| Refund and cancel racing on one order           | one active action per order (partial unique index) → `DUPLICATE_ACTIVE_ACTION`                    |
-| Order changed before approval                   | policy re-run under lock → 422; UI shows what changed since the agent's snapshot                  |
-| LLM 429 / 5xx / timeout                         | calls paced per process (`LLM_MIN_INTERVAL_MS`), SDK retries with Retry-After, then queue retries |
-| Retries exhausted, 150 s deadline, step limit   | fail closed: one system escalation per ticket, never a double escalation                          |
-| Worker crash mid-run                            | lease expires → next attempt times the run out and starts a new one; stale run aborts on write    |
-| Lost enqueue (crash between commit and enqueue) | the sweep re-enqueues tickets stuck in `new` for 30 s; `stately` queue + singleton key per ticket |
-| Prompt injection                                | customer text is delimited, untrusted data; no text can change a policy or database outcome       |
+| Case                                            | Handling                                                                                    |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Hallucinated order id                           | `ORDER_NOT_FOUND`; any proposal fails `ORDER_EXISTS` → BLOCKED                              |
+| Refund larger than the payment                  | hard check `AMOUNT_WITHIN_PAID`; DB `CHECK` backstop                                        |
+| Someone else's order                            | invisible to tools; hard check `OWNER_MATCH`; audit event                                   |
+| Two refunds at once                             | order row lock + re-check; unique live refund per order → exactly one succeeds              |
+| Two reviewers approve                           | action row lock + status/version CAS → one 200, the other 409 with who decided              |
+| Refund and cancel racing on one order           | one active action per order (partial unique index) → `DUPLICATE_ACTIVE_ACTION`              |
+| Order changed before approval                   | policy re-run under lock → 422; UI shows what changed since the agent's snapshot            |
+| LLM 429 / 5xx / timeout / step limit / deadline | paced calls, retries with Retry-After, then fail closed: one system escalation per ticket   |
+| Worker crash or lost job                        | run lease expires and a new run starts; a sweep re-enqueues tickets stuck in `new`          |
+| Prompt injection                                | customer text is delimited, untrusted data; no text can change a policy or database outcome |
 
 Timing invariant: run deadline 150 s < lease 180 s < job expiry 240 s, so recovery never takes over a live run.
 
-## 5. Traceability and live updates
+## 4. Traceability and live updates
 
 `tickets → agent_runs → agent_steps` (every model turn, tool call, arguments, result, latency and tokens, written as
 they happen) `→ actions` (checks, policy version, rationale, requested vs validated amount, order snapshot, reviewer,
 note) `→ refunds / cancellations / replacements → audit_events` (append-only). pg-boss tables are delivery plumbing,
 not the audit trail.
 
-A trigger on `tickets`, `actions`, `agent_runs` and `agent_steps` calls `pg_notify('ticket_events', {ticketId, kind})`.
-NOTIFY is transactional, so only committed changes are published and no writer can forget to publish. Each web
-process holds one LISTEN connection and fans it out to its SSE clients. Events carry ids only — the browser refetches
-through the normal API, so the stream can never expose more than the API does. After a reconnect both sides resync,
-because Postgres does not queue notifications for absent listeners. Polling remains the fallback (3 s offline, 30 s
-live).
+**Live updates:** a trigger calls `pg_notify` on every committed change; each web process holds one LISTEN
+connection and pushes ticket ids to browsers over SSE, which refetch through the normal API (polling is the fallback).
+Postgres is also the queue (pg-boss), so data, jobs and events share one transaction boundary.
 
-## 6. Build vs buy
+## 5. Build vs buy
 
 | Concern         | Built here                                     | At scale                                                                           |
 | --------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -130,7 +99,7 @@ live).
 | Rate limiting   | in-memory, per process                         | Redis or Postgres-backed counters once there is more than one web instance         |
 | Infra           | Railway: web + worker + managed Postgres       | containers on AWS/GCP, IaC, read replicas when needed                              |
 
-## 7. Design decisions
+## 6. Design decisions
 
 1. **Propose → policy → single executor**, instead of LLM-callable `refund()` tools with checks inside or rules in
    the prompt. Checks inside tools get duplicated between the auto path and the human path; prompts are not
@@ -145,7 +114,7 @@ live).
 4. **An escalation is just an action in `pending_review`** — no separate approval table or service, so there is one
    source of truth for "what is waiting for a human" and no cross-table race.
 
-## 8. Known limitations
+## 7. Known limitations
 
 One refund per order (no partial-refund sequences); demo identity for customers and reviewers; approve-and-execute is
 atomic only because the payment gateway is fake (a real provider becomes two-stage, never a lock held across a network

@@ -196,6 +196,28 @@ describe('sweep', () => {
       ),
     ).toBe(1);
   });
+
+  it('gives a reviewer re-run a fresh attempt budget', async () => {
+    const ticketId = await createTicket(pool, alice.id);
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      await pool.query(
+        `INSERT INTO agent_runs (ticket_id, attempt, status, lease_expires_at, started_at)
+         VALUES ($1, $2, 'failed', now() - interval '10 minutes', now() - interval '10 minutes')`,
+        [ticketId, attempt],
+      );
+    }
+    await pool.query(
+      `INSERT INTO audit_events (actor_type, actor, entity, entity_id, event, data)
+       VALUES ('reviewer', 'sara', 'ticket', $1, 'RERUN_REQUESTED', '{}')`,
+      [ticketId],
+    );
+    const result = await sweep(
+      { domain: later, logger: silentLogger, enqueue: async () => true },
+      config,
+    );
+    expect(result.escalated).not.toContain(ticketId);
+    expect(result.enqueued).toContain(ticketId);
+  });
 });
 
 describe('requestRerun', () => {

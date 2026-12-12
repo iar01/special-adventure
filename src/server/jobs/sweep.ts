@@ -1,6 +1,6 @@
 import { and, count, eq, inArray, lt, sql } from 'drizzle-orm';
 import type { Logger } from 'pino';
-import { actions, agentRuns, tickets } from '@/server/db/schema';
+import { actions, agentRuns, auditEvents, tickets } from '@/server/db/schema';
 import type { DomainDeps } from '@/server/domain/deps';
 import { expireStaleRuns } from './claim-run';
 import { escalateToHuman } from './escalate';
@@ -8,7 +8,7 @@ import { escalateToHuman } from './escalate';
 export interface SweepConfig {
   /** A `new` ticket older than this without a live run is (re-)enqueued. */
   stuckAfterMs: number;
-  /** Total agent runs a ticket may get before it goes to a human instead. */
+  /** Agent runs a ticket may get before it goes to a human — counted since the last reviewer re-run. */
   maxAttemptsPerTicket: number;
 }
 
@@ -52,10 +52,21 @@ export async function sweep(
 
   const result: SweepResult = { expiredRuns: expired.length, enqueued: [], escalated: [] };
   for (const ticket of waiting) {
+    // A reviewer's "Re-run" starts a fresh budget: only runs after the latest RERUN_REQUESTED count.
     const [attempts] = await domain.db
       .select({ value: count() })
       .from(agentRuns)
-      .where(eq(agentRuns.ticketId, ticket.id));
+      .where(
+        and(
+          eq(agentRuns.ticketId, ticket.id),
+          sql`${agentRuns.startedAt} > COALESCE((
+            SELECT max(${auditEvents.at}) FROM ${auditEvents}
+            WHERE ${auditEvents.entity} = 'ticket'
+              AND ${auditEvents.entityId} = ${ticket.id}::text
+              AND ${auditEvents.event} = 'RERUN_REQUESTED'
+          ), '-infinity'::timestamptz)`,
+        ),
+      );
     if ((attempts?.value ?? 0) >= config.maxAttemptsPerTicket) {
       await escalateToHuman(domain, {
         ticketId: ticket.id,
