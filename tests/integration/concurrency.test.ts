@@ -48,6 +48,10 @@ describe('double-approval protection', () => {
     expect(outcomes.filter((o) => o === 'executed')).toHaveLength(1);
     expect(outcomes.filter((o) => o === 'conflict')).toHaveLength(PARALLEL - 1);
     expect(await countRows(pool, `SELECT count(*) n FROM refunds WHERE order_id = 1043`)).toBe(1);
+    // Every refused attempt is reconstructable from the audit log.
+    expect(
+      await countRows(pool, `SELECT count(*) n FROM audit_events WHERE event = 'DECISION_CONFLICT' AND entity_id = $1`, [id]),
+    ).toBe(PARALLEL - 1);
     await expectRefundInvariant();
   });
 });

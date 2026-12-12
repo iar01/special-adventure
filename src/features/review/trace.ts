@@ -3,8 +3,20 @@ import type { AgentStepDto } from '@/lib/api-types';
 /** A model turn, or a tool call paired with its result — how a reviewer reads an agent run. */
 export type TraceEntry =
   | { kind: 'model'; seq: number; latencyMs: number | null; payload: unknown }
-  | { kind: 'tool'; seq: number; name: string; args: string; result: unknown; isError: boolean; latencyMs: number | null }
+  | {
+      kind: 'tool';
+      seq: number;
+      name: string;
+      args: string;
+      result: unknown;
+      isError: boolean;
+      latencyMs: number | null;
+      /** The tool call where the agent committed to an action (or handed off). */
+      isDecision: boolean;
+    }
   | { kind: 'system'; seq: number; payload: unknown };
+
+const DECISION_TOOLS = new Set(['request_refund', 'request_cancellation', 'request_replacement', 'escalate']);
 
 export function toTraceEntries(steps: AgentStepDto[]): TraceEntry[] {
   const entries: TraceEntry[] = [];
@@ -24,6 +36,7 @@ export function toTraceEntries(steps: AgentStepDto[]): TraceEntry[] {
         result: result?.payload ?? null,
         isError: result?.isError ?? false,
         latencyMs: result?.latencyMs ?? null,
+        isDecision: DECISION_TOOLS.has(step.toolName ?? '') && !(result?.isError ?? false),
       });
     }
   }

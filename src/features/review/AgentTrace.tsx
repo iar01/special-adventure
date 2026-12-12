@@ -1,4 +1,4 @@
-import { Bot, ChevronRight, Cpu, Info, Wrench } from 'lucide-react';
+import { Bot, ChevronRight, Clock, Coins, Cpu, Flag, Info, Wrench } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import type { AgentRunDto } from '@/lib/api-types';
@@ -16,6 +16,11 @@ const RUN_TONE: Record<string, Tone> = {
 };
 
 const seconds = (ms: number | null) => (ms === null ? '' : ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`);
+
+function runDuration(run: AgentRunDto): string | null {
+  if (!run.finishedAt) return null;
+  return seconds(new Date(run.finishedAt).getTime() - new Date(run.startedAt).getTime());
+}
 
 /** Everything the agent did, step by step, exactly as persisted in agent_steps. */
 export function AgentTrace({ runs }: { runs: AgentRunDto[] }) {
@@ -37,6 +42,19 @@ export function AgentTrace({ runs }: { runs: AgentRunDto[] }) {
               <span>{formatDateTime(run.startedAt)}</span>
               {run.model ? <span>· {run.model}</span> : null}
               {run.promptVersion ? <span>· {run.promptVersion}</span> : null}
+              <span className="ml-auto flex items-center gap-3">
+                {runDuration(run) ? (
+                  <span className="flex items-center gap-1" title="Total run time">
+                    <Clock className="size-3.5" aria-hidden="true" /> {runDuration(run)}
+                  </span>
+                ) : null}
+                {run.inputTokens + run.outputTokens > 0 ? (
+                  <span className="flex items-center gap-1 tabular-nums" title="Tokens in / out">
+                    <Coins className="size-3.5" aria-hidden="true" /> {run.inputTokens.toLocaleString()} /{' '}
+                    {run.outputTokens.toLocaleString()}
+                  </span>
+                ) : null}
+              </span>
             </div>
             {run.error ? <p className="rounded-md bg-red-50 px-3 py-2 text-red-800 dark:bg-red-500/10 dark:text-red-300">{run.error}</p> : null}
             <ol className="relative space-y-1 border-l border-border pl-5">
@@ -57,6 +75,7 @@ export function AgentTrace({ runs }: { runs: AgentRunDto[] }) {
 }
 
 function TraceRow({ entry }: { entry: TraceEntry }) {
+  const isDecision = entry.kind === 'tool' && entry.isDecision;
   const icon =
     entry.kind === 'model' ? (
       <Bot className="size-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
@@ -68,10 +87,22 @@ function TraceRow({ entry }: { entry: TraceEntry }) {
 
   return (
     <li className="relative">
-      <span className="absolute top-2 -left-[29px] flex size-4.5 items-center justify-center rounded-full bg-card ring-1 ring-border">
+      <span
+        className={cn(
+          'absolute top-2 -left-[29px] flex size-4.5 items-center justify-center rounded-full bg-card ring-1 ring-border',
+          isDecision && 'ring-2 ring-indigo-500',
+        )}
+      >
         {icon}
       </span>
-      <details className="group rounded-md px-2 py-1.5 hover:bg-muted/60">
+      {/* Errors open by default: they are what a reviewer needs to see. */}
+      <details
+        open={entry.kind === 'tool' && entry.isError}
+        className={cn(
+          'group rounded-md px-2 py-1.5 hover:bg-muted/60',
+          isDecision && 'bg-indigo-50/70 ring-1 ring-indigo-200 dark:bg-indigo-500/10 dark:ring-indigo-500/30',
+        )}
+      >
         <summary className="flex cursor-pointer list-none items-center gap-2 select-none">
           <ChevronRight className="size-3.5 text-subtle transition-transform group-open:rotate-90" aria-hidden="true" />
           <EntrySummary entry={entry} />
@@ -100,6 +131,11 @@ function EntrySummary({ entry }: { entry: TraceEntry }) {
   return (
     <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
       <span className="min-w-0 truncate">
+        {entry.isDecision ? (
+          <span className="mr-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+            <Flag className="size-3" aria-hidden="true" /> Decision
+          </span>
+        ) : null}
         <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">{entry.name}</code>
         {entry.args ? <span className="ml-2 font-mono text-xs text-muted-foreground">{entry.args}</span> : null}
       </span>

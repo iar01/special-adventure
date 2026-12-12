@@ -101,6 +101,8 @@ export async function getTicketDetail(
       finishedAt: run.finishedAt?.toISOString() ?? null,
       error: run.error,
       summary: run.summary,
+      inputTokens: run.inputTokens,
+      outputTokens: run.outputTokens,
       steps: steps.filter((step) => step.runId === run.id).map(toStepDto),
     })),
     audit: audit.map(toAuditDto),

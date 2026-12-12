@@ -52,12 +52,42 @@ export async function approveAction(
   deps: DomainDeps,
   input: DecisionInput,
 ): Promise<DecisionOutcome> {
+  let result: DecisionOutcome;
   try {
-    return await deps.db.transaction((tx) => approveInTransaction(tx, deps, input));
+    result = await deps.db.transaction((tx) => approveInTransaction(tx, deps, input));
   } catch (error) {
-    if (error instanceof PaymentGatewayError) return markExecutionFailed(deps, input, error);
-    throw error;
+    if (!(error instanceof PaymentGatewayError)) throw error;
+    result = await markExecutionFailed(deps, input, error);
   }
+  return auditIfConflict(deps, input, 'approve', result);
+}
+
+/**
+ * A refused decision is part of the story too: the audit log shows the second reviewer's attempt,
+ * what they saw (version) and what had already happened — so a double-click race is reconstructable.
+ */
+async function auditIfConflict(
+  deps: DomainDeps,
+  input: DecisionInput,
+  attempted: 'approve' | 'reject',
+  result: DecisionOutcome,
+): Promise<DecisionOutcome> {
+  if (result.outcome !== 'conflict') return result;
+  await recordAudit(deps.db, {
+    actorType: 'reviewer',
+    actor: input.reviewer,
+    entity: 'action',
+    entityId: result.action.id,
+    event: 'DECISION_CONFLICT',
+    data: {
+      attempted,
+      expectedVersion: input.expectedVersion,
+      currentVersion: result.action.version,
+      currentStatus: result.action.status,
+      alreadyDecidedBy: result.action.decidedBy,
+    },
+  });
+  return result;
 }
 
 async function approveInTransaction(
@@ -142,6 +172,14 @@ async function approveInTransaction(
 }
 
 export async function rejectAction(
+  deps: DomainDeps,
+  input: DecisionInput & { note: string },
+): Promise<DecisionOutcome> {
+  const result = await rejectInTransaction(deps, input);
+  return auditIfConflict(deps, input, 'reject', result);
+}
+
+async function rejectInTransaction(
   deps: DomainDeps,
   input: DecisionInput & { note: string },
 ): Promise<DecisionOutcome> {

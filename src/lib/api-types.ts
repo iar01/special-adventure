@@ -98,6 +98,8 @@ export interface AgentRunDto {
   finishedAt: string | null;
   error: string | null;
   summary: string | null;
+  inputTokens: number;
+  outputTokens: number;
   steps: AgentStepDto[];
 }
 
