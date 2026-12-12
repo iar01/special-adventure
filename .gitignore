@@ -7,10 +7,21 @@ out/
 dist/
 coverage/
 *.tsbuildinfo
+# next generated types
+next-env.d.ts
 # env — never commit real secrets
 .env
 .env.*
 !.env.example
+*.pem
+# local tooling / AI working notes (kept locally, not part of the submission)
+planning/
+.claude/settings.local.json
+.vercel/
+.railway/
+# test output
+test-results/
+playwright-report/
 # logs / os
 npm-debug.log*
 *.log

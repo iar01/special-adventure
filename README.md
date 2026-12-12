@@ -5,7 +5,7 @@ loop. Anything risky is escalated to a human reviewer, and every money-moving ac
 and in PostgreSQL — never by the prompt alone.
 
 - Architecture (evaluator summary): [ARCHITECTURE.md](ARCHITECTURE.md)
-- Full specification: [planning/DESIGN.md](planning/DESIGN.md)
+- Design and decisions: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 
 ## Requirements
@@ -54,4 +54,3 @@ npm run check                   # lint + typecheck + tests
 | `src/server` | Server-only code: env, database, domain (policy, executor), agent, jobs |
 | `tests`      | Unit, integration and concurrency tests                                 |
 | `docker`     | Container and database init files                                       |
-| `planning`   | Design documents and working plan                                       |
