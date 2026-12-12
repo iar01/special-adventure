@@ -22,7 +22,8 @@
     "db:seed": "tsx --env-file=.env scripts/db-cli.ts seed",
     "db:reset": "tsx --env-file=.env scripts/db-cli.ts reset",
     "race:approve": "tsx scripts/race-approve.ts",
-    "worker": "tsx --env-file=.env src/worker.ts"
+    "worker": "tsx --env-file=.env src/worker.ts",
+    "prepare": "husky"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -45,9 +46,20 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.29",
     "eslint-config-prettier": "^10.2.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,mts,mjs}": [
+      "eslint --fix --max-warnings=0 --no-warn-ignored",
+      "prettier --write --ignore-unknown"
+    ],
+    "*.{json,md,css,yml,yaml}": [
+      "prettier --write --ignore-unknown"
+    ]
   }
 }

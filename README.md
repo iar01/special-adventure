@@ -27,6 +27,12 @@ npm run dev                     # http://localhost:3000
 
 ## Quality checks
 
+Git hooks run automatically after `npm install` (husky):
+- **pre-commit** — ESLint + Prettier on staged files, then a full typecheck.
+- **pre-push** — `npm run check` (lint, typecheck, all tests; needs `docker compose up -d db`).
+
+Manual:
+
 ```powershell
 npm run check                   # lint + typecheck + tests
 ```

@@ -1,0 +1,2 @@
+# Full gate before anything reaches GitHub: lint + typecheck + all tests (needs the test DB running).
+npm run check
