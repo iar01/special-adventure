@@ -19,6 +19,7 @@ export function createAgentRunner(domain: DomainDeps): {
     apiKey: env.LLM_API_KEY,
     model: env.LLM_MODEL,
     reasoningEffort: env.LLM_REASONING_EFFORT,
+    minIntervalMs: env.LLM_MIN_INTERVAL_MS,
   });
   return { runner: createLlmAgentRunner(domain, llm), mode: 'llm' };
 }

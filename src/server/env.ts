@@ -26,6 +26,9 @@ const EnvSchema = z.object({
   // Optional: limits "thinking" on reasoning models (Gemini supports none/low/medium/high).
   LLM_REASONING_EFFORT: z.enum(['none', 'low', 'medium', 'high']).optional(),
   LLM_API_KEY: z.string().min(1).optional(),
+  // Minimum gap between model calls from one worker process (ms). Free tiers limit requests per minute:
+  // e.g. 5000 ≈ 12 requests/min. 0 = no throttle.
+  LLM_MIN_INTERVAL_MS: z.coerce.number().int().min(0).max(60_000).default(0),
 
   // Autonomy boundary (money in integer cents). 0 = every action needs a human.
   AUTO_REFUND_MAX_CENTS: z.coerce.number().int().min(0).default(5000),
