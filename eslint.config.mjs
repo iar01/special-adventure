@@ -59,4 +59,10 @@ const eslintConfig = [
   },
 ];
 
+eslintConfig.push({
+  // CLI scripts report to the terminal.
+  files: ['scripts/**/*.ts'],
+  rules: { 'no-console': 'off' },
+});
+
 export default eslintConfig;

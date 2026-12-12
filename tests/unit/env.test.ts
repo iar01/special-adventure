@@ -18,6 +18,13 @@ describe('parseEnv', () => {
     expect(env.ENABLE_DEV_RESET).toBe(true);
   });
 
+  it('treats empty values (KEY=) as not set', () => {
+    const env = parseEnv({ ...valid, LLM_MODEL: '', LLM_API_KEY: '  ', LOG_LEVEL: '' });
+    expect(env.LLM_MODEL).toBeUndefined();
+    expect(env.LLM_API_KEY).toBeUndefined();
+    expect(env.LOG_LEVEL).toBe('info');
+  });
+
   it('rejects an invalid configuration without echoing secret values', () => {
     const secret = 'sk-very-secret-value';
     expect(() =>

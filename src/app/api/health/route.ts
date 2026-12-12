@@ -1,8 +1,15 @@
+import { sql } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
+import { getDb } from '@/server/db/client';
 
 export const dynamic = 'force-dynamic';
 
-// Liveness probe. A database readiness check is added in Step 1.
-export function GET() {
-  return NextResponse.json({ status: 'ok' });
+// Readiness probe: 200 when the database answers, 503 otherwise. No internals are exposed.
+export async function GET() {
+  try {
+    await getDb().execute(sql`SELECT 1`);
+    return NextResponse.json({ status: 'ok', database: 'up' });
+  } catch {
+    return NextResponse.json({ status: 'degraded', database: 'down' }, { status: 503 });
+  }
 }
