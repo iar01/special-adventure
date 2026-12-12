@@ -3,5 +3,12 @@
   "singleQuote": true,
   "trailingComma": "all",
   "printWidth": 100,
-  "arrowParens": "always"
+  "arrowParens": "always",
+  "plugins": [
+    "prettier-plugin-tailwindcss"
+  ],
+  "tailwindStylesheet": "./src/app/globals.css",
+  "tailwindFunctions": [
+    "cn"
+  ]
 }

@@ -1,11 +1,11 @@
-import styles from './page.module.css';
+import { Suspense } from 'react';
+import { QueueView } from '@/features/queue/QueueView';
 
-// Placeholder until Step 6 (queue view).
-export default function HomePage() {
+export default function QueuePage() {
+  // useSearchParams() requires a Suspense boundary for static rendering.
   return (
-    <main className={styles.main}>
-      <h1 className={styles.title}>Support Operations Console</h1>
-      <p className={styles.muted}>Bootstrap complete. The review queue arrives in Step 6.</p>
-    </main>
+    <Suspense fallback={null}>
+      <QueueView />
+    </Suspense>
   );
 }
