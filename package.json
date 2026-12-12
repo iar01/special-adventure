@@ -71,5 +71,8 @@
     "*.{json,md,css,yml,yaml}": [
       "prettier --write --ignore-unknown"
     ]
+  },
+  "overrides": {
+    "postcss": "^8.5.35"
   }
 }
