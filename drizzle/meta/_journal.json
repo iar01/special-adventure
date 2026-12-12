@@ -15,6 +15,13 @@
       "when": 1797098957888,
       "tag": "0001_audit_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797098963000,
+      "tag": "0002_ticket_events_notify",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Inbox, MessageSquarePlus, ShieldCheck } from 'lucide-react';
+import { LiveIndicator } from '@/features/live/LiveIndicator';
 import { ReviewerControl } from '@/features/session/ReviewerControl';
 import { CONTAINER } from './PageContainer';
 import { ThemeToggle } from './ThemeToggle';
@@ -44,6 +45,8 @@ export function AppHeader() {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-4">
+          <LiveIndicator />
+          <div className="h-6 w-px bg-border" aria-hidden="true" />
           <ReviewerControl />
           <div className="h-6 w-px bg-border" aria-hidden="true" />
           <ThemeToggle />

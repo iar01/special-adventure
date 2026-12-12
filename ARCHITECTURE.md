@@ -84,4 +84,6 @@ plumbing, not the audit trail.
 
 ## 7. Known limitations
 
-One refund per order (no partial-refund sequences); demo identity for customers and reviewers; polling instead of push.
+One refund per order (no partial-refund sequences); demo identity for customers and reviewers.
+
+**Live updates (pub/sub).** A trigger on `tickets`, `actions`, `agent_runs` and `agent_steps` calls `pg_notify('ticket_events', {ticketId, kind})`. NOTIFY is transactional, so only committed changes are published, and no writer (web, worker, script) can forget to publish. Each web process holds one LISTEN connection and fans it out to its SSE clients (`/api/events`). Events carry ids only; the browser refetches through the normal API, so the stream can never expose more than the API does. Postgres does not queue notifications for a disconnected listener, so after a reconnect the server and the browser both trigger a full refetch (`resync`). Polling stays as the fallback: every 3s when the stream is down, every 30s as a safety net when it is up. A separate broker (Redis) would add a moving part for no gain at this scale, because Postgres is already the source of truth.

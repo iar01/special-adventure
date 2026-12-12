@@ -91,12 +91,9 @@ export function QueueView() {
       </nav>
 
       <div className="min-w-0 space-y-4">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">{meta.label}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{meta.description}</p>
-          </div>
-          <LiveIndicator refreshing={queue.isFetching} />
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{meta.label}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{meta.description}</p>
         </div>
 
         {queue.isError ? (
@@ -118,18 +115,6 @@ export function QueueView() {
         </Card>
       </div>
     </div>
-  );
-}
-
-function LiveIndicator({ refreshing }: { refreshing: boolean }) {
-  return (
-    <span className="flex items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
-      <span className="relative flex size-2">
-        <span className={cn('absolute inline-flex size-full rounded-full bg-emerald-400 opacity-75', refreshing && 'animate-ping')} />
-        <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-      </span>
-      Live
-    </span>
   );
 }
 

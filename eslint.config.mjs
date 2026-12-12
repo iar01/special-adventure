@@ -55,6 +55,7 @@ const eslintConfig = [
       'no-restricted-globals': [
         'error',
         { name: 'fetch', message: 'Use a query hook backed by src/lib/api-client.ts.' },
+        { name: 'EventSource', message: 'Use LiveEventsProvider (src/lib/live-events.ts).' },
       ],
     },
   },

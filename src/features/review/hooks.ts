@@ -1,16 +1,16 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLivePollInterval } from '@/features/live/hooks';
 import { api, queryKeys } from '@/lib/api-client';
 
-export const TICKET_REFRESH_MS = 3_000;
-
-/** Polls the ticket so a second reviewer sees decisions made elsewhere within seconds. */
+/** Live-pushed via SSE; polling is the fallback so a second reviewer always sees decisions made elsewhere. */
 export function useTicket(ticketId: string) {
+  const refetchInterval = useLivePollInterval();
   return useQuery({
     queryKey: queryKeys.ticket(ticketId),
     queryFn: () => api.ticket(ticketId),
-    refetchInterval: TICKET_REFRESH_MS,
+    refetchInterval,
   });
 }
 
