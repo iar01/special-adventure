@@ -151,7 +151,7 @@ function QueueTable({ items }: { items: QueueItemDto[] }) {
           <th scope="col" className="px-3 py-2.5 font-medium">Proposed action</th>
           <th scope="col" className="px-3 py-2.5 text-right font-medium">Amount</th>
           <th scope="col" className="px-3 py-2.5 font-medium">Status</th>
-          <th scope="col" className="px-3 py-2.5 font-medium">Why</th>
+          <th scope="col" className="px-3 py-2.5 font-medium max-xl:hidden">Why</th>
           <th scope="col" className="px-5 py-2.5 text-right font-medium">Received</th>
         </tr>
       </thead>
@@ -181,7 +181,7 @@ function QueueTable({ items }: { items: QueueItemDto[] }) {
             <td className="px-3 py-3">
               <StatusBadge status={item.action?.status ?? null} />
             </td>
-            <td className="truncate px-3 py-3 text-muted-foreground" title={item.reason ?? undefined}>
+            <td className="truncate px-3 py-3 text-muted-foreground max-xl:hidden" title={item.reason ?? undefined}>
               {decidedLabel(item) ?? item.reason ?? ''}
             </td>
             <td className="px-5 py-3 text-right whitespace-nowrap text-muted-foreground">

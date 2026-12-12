@@ -62,12 +62,12 @@ export function ReviewerControl() {
         id="reviewer-name"
         value={name}
         onChange={(event) => setName(event.target.value)}
-        placeholder="Your name to start reviewing"
+        placeholder="Your name"
         maxLength={60}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? 'reviewer-name-error' : undefined}
         className={cn(
-          'h-9 w-60 rounded-md border bg-card px-3 text-sm shadow-xs placeholder:text-subtle',
+          'h-9 w-44 rounded-md border bg-card px-3 text-sm shadow-xs placeholder:text-subtle lg:w-60',
           error ? 'border-red-300' : 'border-border',
         )}
       />

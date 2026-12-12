@@ -17,8 +17,8 @@ export function AppHeader() {
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-card/90 backdrop-blur">
-      <div className={cn(CONTAINER, 'flex h-14 items-center gap-8')}>
-        <Link href="/" className="flex items-center gap-2.5 font-semibold text-foreground">
+      <div className={cn(CONTAINER, 'flex h-14 items-center gap-4 lg:gap-8')}>
+        <Link href="/" className="flex shrink-0 items-center gap-2.5 font-semibold whitespace-nowrap text-foreground">
           <span className="flex size-7 items-center justify-center rounded-lg bg-indigo-600 text-white">
             <ShieldCheck className="size-4" aria-hidden="true" />
           </span>
@@ -33,12 +33,12 @@ export function AppHeader() {
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                  'flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
                   active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                 )}
               >
                 <Icon className="size-4" aria-hidden="true" />
-                {label}
+                <span className="max-md:sr-only">{label}</span>
               </Link>
             );
           })}

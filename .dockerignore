@@ -1,0 +1,15 @@
+# Keep the build context small and secret-free.
+.git
+.husky
+node_modules
+.next
+dist
+coverage
+.env
+.env.*
+!.env.example
+planning
+tests
+*.log
+.vscode
+.idea

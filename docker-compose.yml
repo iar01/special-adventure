@@ -1,5 +1,23 @@
 name: support-console
 
+# `docker compose up -d db`  → database only (local development with `npm run dev`)
+# `docker compose up --build` → the full stack: db → migrate (one-shot) → web + worker
+
+x-app-env: &app-env
+  DATABASE_URL: postgres://${POSTGRES_USER:-support}:${POSTGRES_PASSWORD:-support}@db:5432/${POSTGRES_DB:-support}
+  APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  LLM_BASE_URL: ${LLM_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai/}
+  LLM_MODEL: ${LLM_MODEL:-}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+  AUTO_REFUND_MAX_CENTS: ${AUTO_REFUND_MAX_CENTS:-5000}
+  AUTO_CANCEL_MAX_CENTS: ${AUTO_CANCEL_MAX_CENTS:-20000}
+  REFUND_WINDOW_DAYS: ${REFUND_WINDOW_DAYS:-30}
+  WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+  ENABLE_DEV_RESET: ${ENABLE_DEV_RESET:-false}
+  PAYMENT_GATEWAY_FORCE_FAIL: ${PAYMENT_GATEWAY_FORCE_FAIL:-false}
+
 services:
   db:
     image: postgres:17-alpine
@@ -9,7 +27,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-support}
       POSTGRES_DB: ${POSTGRES_DB:-support}
     ports:
-      # Bound to localhost only: the dev database is never exposed on the network.
+      # Bound to localhost only: the database is never exposed on the network.
       - '127.0.0.1:${DB_PORT:-5433}:5432'
     volumes:
       - db-data:/var/lib/postgresql/data
@@ -19,6 +37,35 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  migrate:
+    build: { context: ., target: worker }
+    image: support-console-worker
+    command: ['sh', '-c', 'node dist/db-cli.mjs migrate && node dist/db-cli.mjs seed']
+    environment: *app-env
+    depends_on:
+      db: { condition: service_healthy }
+    restart: 'no'
+
+  web:
+    build: { context: ., target: web }
+    image: support-console-web
+    environment: *app-env
+    ports:
+      # Localhost only for the local stack; a hosting platform puts its own proxy in front instead.
+      - '127.0.0.1:${WEB_PORT:-3000}:3000'
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  worker:
+    image: support-console-worker
+    environment: *app-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    # Graceful shutdown: SIGTERM lets in-flight agent runs finish (pg-boss stop timeout is 30s).
+    stop_grace_period: 40s
 
 volumes:
   db-data:

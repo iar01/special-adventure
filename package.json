@@ -23,7 +23,8 @@
     "db:reset": "tsx --env-file=.env scripts/db-cli.ts reset",
     "race:approve": "tsx scripts/race-approve.ts",
     "worker": "tsx --env-file=.env src/worker.ts",
-    "prepare": "husky"
+    "prepare": "husky",
+    "build:server": "node scripts/build-server.mjs"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.5",
@@ -50,6 +51,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.29",
     "eslint-config-prettier": "^10.2.0",

@@ -25,6 +25,15 @@ npm run dev                     # http://localhost:3000
 > **Port note:** the database is published on host port **5433** (not 5432) so it never collides with a
 > PostgreSQL already installed on the machine. Change `DB_PORT` and both URLs in `.env` together if needed.
 
+## Run the full stack in Docker
+
+```powershell
+docker compose up --build -d     # db → migrate (one-shot) → web + worker
+docker compose logs -f worker
+```
+Open http://localhost:3000. Stop `npm run dev` first (both use port 3000) — or set `WEB_PORT=3001`.
+Don't run `npm run build` while `npm run dev` is running: they share the `.next` folder.
+
 ## Quality checks
 
 Git hooks run automatically after `npm install` (husky):

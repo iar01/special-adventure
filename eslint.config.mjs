@@ -15,6 +15,7 @@ const eslintConfig = [
       'coverage/**',
       'drizzle/**',
       'planning/**',
+      'dist/**',
       'next-env.d.ts',
     ],
   },
@@ -61,7 +62,7 @@ const eslintConfig = [
 
 eslintConfig.push({
   // CLI scripts report to the terminal.
-  files: ['scripts/**/*.ts'],
+  files: ['scripts/**/*.{ts,mjs}'],
   rules: { 'no-console': 'off' },
 });
 
