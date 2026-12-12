@@ -1,0 +1,42 @@
+# Support Operations Console
+
+An AI agent triages e-commerce support requests (refunds, cancellations, replacements) with a real tool-calling
+loop. Anything risky is escalated to a human reviewer, and every money-moving action is guarded in application code
+and in PostgreSQL — never by the prompt alone.
+
+- Architecture (evaluator summary): [ARCHITECTURE.md](ARCHITECTURE.md)
+- Full specification: [planning/DESIGN.md](planning/DESIGN.md)
+
+
+## Requirements
+
+- Node.js ≥ 20.11
+- Docker Desktop (PostgreSQL 17 via `docker compose`)
+
+## Run locally
+
+```powershell
+copy .env.example .env          # then set POSTGRES_PASSWORD and matching DATABASE_URL
+docker compose up -d db
+npm install
+npm run dev                     # http://localhost:3000
+```
+
+> **Port note:** the database is published on host port **5433** (not 5432) so it never collides with a
+> PostgreSQL already installed on the machine. Change `DB_PORT` and both URLs in `.env` together if needed.
+
+## Quality checks
+
+```powershell
+npm run check                   # lint + typecheck + tests
+```
+
+## Project layout
+
+| Path         | Purpose                                                                 |
+| ------------ | ----------------------------------------------------------------------- |
+| `src/app`    | Next.js pages and API route handlers (thin)                             |
+| `src/server` | Server-only code: env, database, domain (policy, executor), agent, jobs |
+| `tests`      | Unit, integration and concurrency tests                                 |
+| `docker`     | Container and database init files                                       |
+| `planning`   | Design documents and working plan                                       |
